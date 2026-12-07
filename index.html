@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NusaTravel - Sistem Informasi Pemesanan Tiket Travel Mobil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printableArea, #printableArea * { visibility: visible; }
+            #printableArea { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <!-- ===================================================================== -->
+    <!-- TOP NAVBAR & ROLE SWITCHER (4 STAKEHOLDER: PELANGGAN, ADMIN, PEGAWAI, PEMILIK) -->
+    <!-- ===================================================================== -->
+    <nav class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap justify-between items-center py-3 gap-3">
+                <!-- Logo Travel -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-brand-900 text-white rounded-xl flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-van-shuttle text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg font-extrabold tracking-tight text-brand-900">Nusa<span class="text-brand-600">Travel</span></span>
+                        <span class="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Sistem Informasi Travel Mobil</span>
+                    </div>
+                </div>
+
+                <!-- Stakeholder Role Switcher (Untuk Demo & Pengujian Usability Bab IV) -->
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl border border-slate-200 overflow-x-auto max-w-full">
+                    <span class="text-[11px] font-bold text-slate-500 px-2 hidden sm:inline">Peran:</span>
+                    <button onclick="switchRole('pelanggan')" id="role-btn-pelanggan" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand-800 text-white shadow-sm">
+                        <i class="fa-solid fa-user mr-1"></i> Pelanggan
+                    </button>
+                    <button onclick="switchRole('pegawai')" id="role-btn-pegawai" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        <i class="fa-solid fa-user-check mr-1"></i> Pegawai
+                    </button>
+                    <button onclick="switchRole('admin')" id="role-btn-admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        <i class="fa-solid fa-screwdriver-wrench mr-1"></i> Admin
+                    </button>
+                    <button onclick="switchRole('pemilik')" id="role-btn-pemilik" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        <i class="fa-solid fa-chart-line mr-1"></i> Pemilik
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- AREA 1: PELANGGAN (Sesuai Wireframe 4.6 A, B, C & Navigasi 4.5) -->
+    <!-- ===================================================================== -->
+    <div id="view-pelanggan" class="role-view">
+        <!-- Sub-Navigasi Pelanggan -->
+        <div class="bg-brand-900 text-white border-b border-brand-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between py-2.5 gap-2">
+                <div class="flex items-center gap-2 sm:gap-6 text-xs sm:text-sm font-medium">
+                    <button onclick="setPelangganTab('cari')" id="ptab-cari" class="ptab-btn px-3 py-1.5 rounded-lg bg-white/15 font-bold text-white">
+                        <i class="fa-solid fa-magnifying-glass mr-1.5"></i>Cari Jadwal
+                    </button>
+                    <button onclick="setPelangganTab('riwayat')" id="ptab-riwayat" class="ptab-btn px-3 py-1.5 rounded-lg text-brand-100 hover:bg-white/10">
+                        <i class="fa-solid fa-receipt mr-1.5"></i>Riwayat & Pembayaran
+                        <span id="badgePendingPay" class="hidden ml-1 bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="setPelangganTab('tiket')" id="ptab-tiket" class="ptab-btn px-3 py-1.5 rounded-lg text-brand-100 hover:bg-white/10">
+                        <i class="fa-solid fa-ticket mr-1.5"></i>Tiket Saya
+                        <span id="badgeTiket" class="hidden ml-1 bg-emerald-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+                <span class="text-xs text-brand-200 hidden md:inline"><i class="fa-solid fa-circle-info mr-1"></i>Tiket terbit setelah pembayaran diverifikasi pegawai</span>
+            </div>
+        </div>
+
+        <!-- TAB PELANGGAN 1: CARI JADWAL & PEMESANAN -->
+        <div id="pelanggan-tab-cari">
+            <!-- Hero & Form F-02 Pencarian Jadwal -->
+            <section class="bg-gradient-to-b from-brand-900 to-brand-800 pt-10 pb-20 px-4">
+                <div class="max-w-5xl mx-auto text-center mb-8">
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">Pesan Tiket Travel dengan Mudah</h1>
+                    <p class="text-brand-100 text-sm sm:text-base mt-2">Pilih asal, tujuan, tanggal keberangkatan, dan jumlah penumpang untuk melihat jadwal & ketersediaan kursi.</p>
+                </div>
+
+                <!-- F-02 Form Pencarian Jadwal -->
+                <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
+                    <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                        <span class="text-xs font-bold text-brand-800 uppercase tracking-wider"><i class="fa-solid fa-filter mr-1"></i> F-02 Pencarian Jadwal</span>
+                        <span class="text-xs text-slate-400">* Wajib diisi</span>
+                    </div>
+                    <form onsubmit="handleSearchJadwal(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                        <div class="lg:col-span-3">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Asal <span class="text-red-500">*</span></label>
+                            <select id="searchAsal" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-600 focus:bg-white">
+                                <option value="SEMUA">Semua Kota Asal</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-3">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tujuan <span class="text-red-500">*</span></label>
+                            <select id="searchTujuan" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-600 focus:bg-white">
+                                <option value="SEMUA">Semua Kota Tujuan</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal <span class="text-red-500">*</span></label>
+                            <input type="date" id="searchTanggal" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-600 focus:bg-white">
+                        </div>
+                        <div class="lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Penumpang <span class="text-red-500">*</span></label>
+                            <input type="number" id="searchPenumpang" min="1" max="10" value="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-600 focus:bg-white">
+                        </div>
+                        <div class="lg:col-span-2">
+                            <button type="submit" class="w-full py-2.5 px-4 bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm rounded-xl shadow-md transition-all">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Cari Jadwal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Daftar Hasil Pencarian Jadwal -->
+            <section class="max-w-5xl mx-auto px-4 -mt-10 pb-16">
+                <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Daftar Jadwal Keberangkatan</h2>
+                            <p class="text-xs text-slate-500" id="searchResultSummary">Menampilkan semua jadwal aktif yang tersedia</p>
+                        </div>
+                        <button onclick="resetFilterJadwal()" class="text-xs font-semibold text-brand-600 hover:underline self-start sm:self-auto">Tampilkan Semua Jadwal</button>
+                    </div>
+
+                    <div id="jadwalCardsContainer" class="mt-5 space-y-4">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB PELANGGAN 2: RIWAYAT PEMESANAN & FORM F-04 PEMBAYARAN -->
+        <div id="pelanggan-tab-riwayat" class="hidden max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-100 mb-6">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Riwayat Pemesanan & Status Pembayaran</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Unggah bukti transfer pada pesanan berstatus "Menunggu Pembayaran" agar segera diverifikasi pegawai.</p>
+                    </div>
+                </div>
+                <div id="riwayatPemesananList" class="space-y-4">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB PELANGGAN 3: TIKET SAYA (Hanya tiket dengan pembayaran Terverifikasi) -->
+        <div id="pelanggan-tab-tiket" class="hidden max-w-5xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-100 mb-6">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Tiket Perjalanan Terbit (Tabel TIKET)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Sesuai aturan integritas sistem: Tiket diterbitkan satu baris per penumpang setelah pembayaran berstatus <strong>Terverifikasi</strong>.</p>
+                    </div>
+                </div>
+                <div id="tiketSayaList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- AREA 2: PEGAWAI (Verifikasi Pembayaran F-05 & Daftar Penumpang R-04) -->
+    <!-- ===================================================================== -->
+    <div id="view-pegawai" class="role-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-6">
+            <span class="px-2.5 py-1 bg-brand-100 text-brand-800 text-xs font-bold rounded-md">Area Operasional Pegawai</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Verifikasi Pembayaran & Manifest Penumpang</h1>
+            <p class="text-xs text-slate-500">Periksa bukti transfer pelanggan, perbarui status pembayaran, dan terbitkan tiket otomatis.</p>
+        </div>
+
+        <!-- Tabs Pegawai -->
+        <div class="flex gap-2 mb-6 border-b border-slate-200 pb-3">
+            <button onclick="setPegawaiTab('verifikasi')" id="pgtab-verifikasi" class="pgtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-brand-800 text-white">
+                <i class="fa-solid fa-money-check-dollar mr-1.5"></i> F-05 Verifikasi Pembayaran
+            </button>
+            <button onclick="setPegawaiTab('manifest')" id="pgtab-manifest" class="pgtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                <i class="fa-solid fa-clipboard-list mr-1.5"></i> R-04 Daftar Penumpang per Jadwal
+            </button>
+        </div>
+
+        <!-- Sub-Tab Pegawai: Verifikasi Pembayaran -->
+        <div id="pegawai-tab-verifikasi" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+                <h2 class="font-bold text-slate-900">Daftar Transaksi Pembayaran (Tabel PEMBAYARAN)</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                            <th class="p-4">ID Bayar / Pesan</th>
+                            <th class="p-4">Pelanggan</th>
+                            <th class="p-4">Rute & Jadwal</th>
+                            <th class="p-4">Nominal</th>
+                            <th class="p-4">Bukti Transfer</th>
+                            <th class="p-4">Status Pembayaran</th>
+                            <th class="p-4 text-right">Aksi (F-05)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableVerifikasiBody" class="divide-y divide-slate-100">
+                        <!-- Diisi JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sub-Tab Pegawai: R-04 Daftar Penumpang per Jadwal -->
+        <div id="pegawai-tab-manifest" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100 mb-4">
+                <div>
+                    <h2 class="font-bold text-slate-900">R-04 Daftar Penumpang per Jadwal</h2>
+                    <p class="text-xs text-slate-500">Daftar operasional keberangkatan berdasarkan tiket yang telah terbit.</p>
+                </div>
+                <select id="filterManifestJadwal" onchange="renderManifestPegawai()" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    <option value="SEMUA">Semua Jadwal</option>
+                </select>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                            <th class="p-3">ID Tiket</th>
+                            <th class="p-3">Jadwal & Rute</th>
+                            <th class="p-3">Armada</th>
+                            <th class="p-3">No. Kursi</th>
+                            <th class="p-3">Nama Penumpang</th>
+                            <th class="p-3">Status Tiket</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableManifestBody" class="divide-y divide-slate-100">
+                        <!-- Diisi JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- AREA 3: ADMIN (Kelola Armada F-06, Rute/Tarif, Jadwal F-07, Pelanggan F-01) -->
+    <!-- ===================================================================== -->
+    <div id="view-admin" class="role-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-6">
+            <span class="px-2.5 py-1 bg-brand-100 text-brand-800 text-xs font-bold rounded-md">Area Administrator</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Pengelolaan Data Master & Operasional</h1>
+            <p class="text-xs text-slate-500">Kelola data terstruktur sesuai skema 3NF: ARMADA, RUTE_TARIF, JADWAL, dan PELANGGAN.</p>
+        </div>
+
+        <!-- Navigasi Sub-Menu Admin -->
+        <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 pb-3">
+            <button onclick="setAdminTab('jadwal')" id="adtab-jadwal" class="adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-brand-800 text-white">
+                <i class="fa-solid fa-calendar-days mr-1.5"></i> F-07 Data Jadwal
+            </button>
+            <button onclick="setAdminTab('armada')" id="adtab-armada" class="adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                <i class="fa-solid fa-van-shuttle mr-1.5"></i> F-06 Data Armada
+            </button>
+            <button onclick="setAdminTab('rute')" id="adtab-rute" class="adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                <i class="fa-solid fa-route mr-1.5"></i> Data Rute & Tarif
+            </button>
+            <button onclick="setAdminTab('pelanggan')" id="adtab-pelanggan" class="adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                <i class="fa-solid fa-users mr-1.5"></i> F-01 Data Pelanggan
+            </button>
+        </div>
+
+        <!-- ADMIN TAB 1: F-07 KELOLA JADWAL -->
+        <div id="admin-tab-jadwal" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                <h3 class="font-bold text-slate-900 mb-1">F-07 Tambah Jadwal Baru</h3>
+                <p class="text-xs text-slate-500 mb-4">Pilihan armada & rute diambil dari tabel induk (FK).</p>
+                <form onsubmit="adminAddJadwal(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Keberangkatan *</label>
+                        <input type="date" id="admJadwalTanggal" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Waktu Berangkat *</label>
+                        <input type="time" id="admJadwalWaktu" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Armada (id_armada) *</label>
+                        <select id="admJadwalArmada" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Rute & Tarif (id_tarif) *</label>
+                        <select id="admJadwalRute" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold"></select>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl">Simpan Jadwal</button>
+                </form>
+            </div>
+            <div class="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                <h3 class="font-bold text-slate-900 mb-4">Tabel JADWAL & Perhitungan Kursi Tersedia (Bab 2.9)</h3>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                            <th class="p-3">ID Jadwal</th>
+                            <th class="p-3">Tanggal & Waktu</th>
+                            <th class="p-3">Rute & Tarif</th>
+                            <th class="p-3">Armada</th>
+                            <th class="p-3">Kursi (Tersedia/Kap)</th>
+                            <th class="p-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableJadwal" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 2: F-06 KELOLA ARMADA -->
+        <div id="admin-tab-armada" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                <h3 class="font-bold text-slate-900 mb-1">F-06 Tambah Armada Baru</h3>
+                <p class="text-xs text-slate-500 mb-4">Nomor polisi harus unik & kapasitas > 0.</p>
+                <form onsubmit="adminAddArmada(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Polisi (Unik) *</label>
+                        <input type="text" id="admArmadaNopol" required placeholder="Contoh: AB 1234 XY" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Kendaraan *</label>
+                        <input type="text" id="admArmadaJenis" required placeholder="Contoh: Toyota HiAce Premio" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kapasitas Kursi Penumpang *</label>
+                        <input type="number" id="admArmadaKapasitas" min="1" max="16" value="8" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl">Simpan Armada</button>
+                </form>
+            </div>
+            <div class="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                <h3 class="font-bold text-slate-900 mb-4">Tabel ARMADA</h3>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                            <th class="p-3">ID Armada (PK)</th>
+                            <th class="p-3">Nomor Polisi</th>
+                            <th class="p-3">Jenis Kendaraan</th>
+                            <th class="p-3">Kapasitas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableArmada" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 3: DATA RUTE & TARIF -->
+        <div id="admin-tab-rute" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                <h3 class="font-bold text-slate-900 mb-1">Tambah Rute & Tarif</h3>
+                <p class="text-xs text-slate-500 mb-4">Pemisahan 3NF tabel RUTE_TARIF.</p>
+                <form onsubmit="adminAddRute(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kota Asal *</label>
+                        <input type="text" id="admRuteAsal" required placeholder="Contoh: Yogyakarta" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kota Tujuan *</label>
+                        <input type="text" id="admRuteTujuan" required placeholder="Contoh: Malang" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Tarif (Rp) *</label>
+                        <input type="number" id="admRuteTarif" min="10000" step="5000" required placeholder="150000" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl">Simpan Rute & Tarif</button>
+                </form>
+            </div>
+            <div class="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                <h3 class="font-bold text-slate-900 mb-4">Tabel RUTE_TARIF</h3>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                            <th class="p-3">ID Tarif (PK)</th>
+                            <th class="p-3">Asal</th>
+                            <th class="p-3">Tujuan</th>
+                            <th class="p-3">Nominal Tarif</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableRute" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 4: F-01 DATA PELANGGAN -->
+        <div id="admin-tab-pelanggan" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <h3 class="font-bold text-slate-900 mb-4">Tabel PELANGGAN (F-01)</h3>
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                        <th class="p-3">ID Pelanggan (PK)</th>
+                        <th class="p-3">Nama Lengkap</th>
+                        <th class="p-3">No. Telepon</th>
+                        <th class="p-3">Alamat</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTablePelanggan" class="divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- AREA 4: PEMILIK (Dashboard Ringkasan 4.6 D & Report R-03 Penjualan/Pendapatan) -->
+    <!-- ===================================================================== -->
+    <div id="view-pemilik" class="role-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 no-print">
+            <div>
+                <span class="px-2.5 py-1 bg-brand-100 text-brand-800 text-xs font-bold rounded-md">Dashboard Pemilik Travel</span>
+                <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Ringkasan Eksekutif & Laporan Penjualan</h1>
+            </div>
+            <button onclick="window.print()" class="px-4 py-2.5 bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Cetak / Simpan PDF Report
+            </button>
+        </div>
+
+        <!-- Kartu Ringkasan (Sesuai Wireframe 4.6 D) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 no-print">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-400 uppercase">Total Pemesanan</span>
+                <p class="text-2xl font-extrabold text-slate-900 mt-1" id="statTotalPemesanan">0</p>
+                <span class="text-[11px] text-slate-500">Transaksi tercatat</span>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-400 uppercase">Tiket Terbit</span>
+                <p class="text-2xl font-extrabold text-brand-700 mt-1" id="statTiketTerbit">0</p>
+                <span class="text-[11px] text-slate-500">Penumpang terverifikasi</span>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-400 uppercase">Pembayaran Menunggu</span>
+                <p class="text-2xl font-extrabold text-amber-600 mt-1" id="statBayarMenunggu">0</p>
+                <span class="text-[11px] text-slate-500">Perlu verifikasi pegawai</span>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-400 uppercase">Pendapatan Terverifikasi</span>
+                <p class="text-2xl font-extrabold text-emerald-600 mt-1" id="statPendapatan">Rp 0</p>
+                <span class="text-[11px] text-slate-500">Status pembayaran Terverifikasi</span>
+            </div>
+        </div>
+
+        <!-- FORMAT REPORT R-03 PENJUALAN DAN PENDAPATAN (Persis Tabel Bab 3.7) -->
+        <div id="printableArea" class="bg-white rounded-2xl border border-slate-300 shadow-sm p-6 sm:p-8">
+            <div class="border-b-2 border-slate-800 pb-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900 uppercase tracking-wide">LAPORAN PENJUALAN DAN PENDAPATAN (R-03)</h2>
+                    <p class="text-sm font-bold text-brand-800 mt-1">Nama Travel: NusaTravel Executive Shuttle</p>
+                </div>
+                <div class="text-xs text-slate-600 sm:text-right space-y-1">
+                    <p><strong>Periode Laporan:</strong> <span id="reportPeriodeText">Semua Periode Aktif</span></p>
+                    <p><strong>Tanggal Dibuat:</strong> <span id="reportTanggalBuat"></span></p>
+                </div>
+            </div>
+
+            <!-- Filter Periode (Sesuai Prinsip Report 3.5) -->
+            <div class="flex flex-wrap items-end gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6 no-print">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Dari Tanggal</label>
+                    <input type="date" id="repStartDate" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Sampai Tanggal</label>
+                    <input type="date" id="repEndDate" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+                </div>
+                <button onclick="renderOwnerReport()" class="px-4 py-1.5 bg-brand-700 text-white text-xs font-bold rounded-lg">Tampilkan Filter</button>
+                <button onclick="resetReportFilter()" class="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">Reset</button>
+            </div>
+
+            <!-- Ringkasan Header Report Bab 3.7 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+                <div>
+                    <span class="text-slate-500 block">Jumlah Pemesanan Terverifikasi</span>
+                    <strong class="text-base text-slate-900" id="repJumlahTransaksi">0 transaksi</strong>
+                </div>
+                <div>
+                    <span class="text-slate-500 block">Jumlah Tiket Terbit</span>
+                    <strong class="text-base text-slate-900" id="repJumlahTiket">0 tiket</strong>
+                </div>
+                <div>
+                    <span class="text-slate-500 block">Total Pendapatan Terverifikasi</span>
+                    <strong class="text-base text-emerald-700" id="repTotalPendapatan">Rp 0</strong>
+                </div>
+            </div>
+
+            <!-- Tabel Rincian Report Bab 3.7 -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 font-bold text-slate-800">
+                            <th class="border border-slate-300 p-2.5 text-center w-12">No.</th>
+                            <th class="border border-slate-300 p-2.5">Tanggal</th>
+                            <th class="border border-slate-300 p-2.5">ID Pemesanan</th>
+                            <th class="border border-slate-300 p-2.5">Nama Pelanggan</th>
+                            <th class="border border-slate-300 p-2.5">Rute</th>
+                            <th class="border border-slate-300 p-2.5 text-center">Jumlah Tiket</th>
+                            <th class="border border-slate-300 p-2.5 text-right">Pendapatan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <!-- Diisi JS -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-slate-100 font-extrabold text-slate-900">
+                            <td colspan="5" class="border border-slate-300 p-2.5 text-right">TOTAL</td>
+                            <td class="border border-slate-300 p-2.5 text-center" id="repFootTiket">0</td>
+                            <td class="border border-slate-300 p-2.5 text-right" id="repFootPendapatan">Rp 0</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-3 italic">* Catatan: Pendapatan dihitung hanya dari pembayaran yang telah berstatus Terverifikasi.</p>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: F-01 & F-03 FORM PEMESANAN TIKET & PILIH KURSI (1NF) -->
+    <!-- ===================================================================== -->
+    <div id="modalPemesanan" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+        <div class="min-h-screen px-4 py-8 flex items-center justify-center">
+            <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden border border-slate-200">
+                <div class="bg-brand-900 text-white px-6 py-4 flex justify-between items-center">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-brand-200 font-bold">F-01 & F-03 Form Pemesanan Tiket</span>
+                        <h3 class="font-bold text-lg" id="modalPesanRute">Yogyakarta → Semarang</h3>
+                    </div>
+                    <button onclick="closeModalPemesanan()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="submitPemesanan(event)" class="p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+                    <!-- Kolom Kiri: Denah Kursi (Mencegah Nomor Kursi Ganda pada Jadwal Sama - Bab 2.7) -->
+                    <div class="md:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-center">
+                        <span class="text-xs font-bold text-slate-700 mb-2">Pilih Nomor Kursi (1NF)</span>
+                        <div class="flex gap-3 text-[11px] mb-3">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span> Kosong</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-brand-700 inline-block"></span> Dipilih</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-300 inline-block"></span> Terisi</span>
+                        </div>
+
+                        <div class="w-52 bg-white border-2 border-slate-300 rounded-t-3xl rounded-b-2xl p-3.5">
+                            <div class="flex justify-between items-center pb-2.5 mb-2.5 border-b border-dashed border-slate-300">
+                                <div id="seat1Slot"></div>
+                                <div class="w-10 h-10 rounded-lg bg-slate-800 text-white flex flex-col items-center justify-center text-[9px] font-bold">
+                                    <i class="fa-solid fa-dharmachakra"></i> Supir
+                                </div>
+                            </div>
+                            <div id="cabinSeatsGrid" class="grid grid-cols-3 gap-2"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-2 text-center" id="infoKapasitasModal">Kapasitas: 8 | Tersedia: 6</p>
+                    </div>
+
+                    <!-- Kolom Kanan: Input Data Pelanggan (F-01) & Rincian Penumpang (1NF) -->
+                    <div class="md:col-span-7 space-y-3.5">
+                        <div class="bg-brand-50 p-3 rounded-xl border border-brand-100 text-xs">
+                            <p class="font-bold text-brand-900" id="modalPesanJadwalDetail">Tanggal • Jam • Armada</p>
+                            <p class="text-brand-700 mt-0.5">Tarif per orang: <strong id="modalPesanTarif">Rp 0</strong></p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Pemesan <span class="text-red-500">*</span></label>
+                            <input type="text" id="inputNamaPelanggan" required placeholder="Masukkan nama lengkap" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Telepon / WA <span class="text-red-500">*</span></label>
+                                <input type="tel" id="inputTelpPelanggan" required placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Penjemputan <span class="text-red-500">*</span></label>
+                                <input type="text" id="inputAlamatPelanggan" required placeholder="Alamat lengkap" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Input Nama Penumpang per Kursi (Normalisasi 1NF) -->
+                        <div id="dynamicPassengerNames" class="space-y-2 pt-1">
+                            <!-- Diisi sesuai kursi yang diklik -->
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs text-slate-500 block">Total Biaya (<span id="summaryCountSeat">0</span> kursi)</span>
+                                <span class="text-lg font-extrabold text-brand-800" id="summaryTotalBiaya">Rp 0</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="closeModalPemesanan()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Kembali</button>
+                                <button type="submit" class="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-md">Konfirmasi Pemesanan</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: F-04 FORM PEMBAYARAN & UNGGAH BUKTI TRANSFER (PELANGGAN) -->
+    <!-- ===================================================================== -->
+    <div id="modalPembayaran" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+        <div class="min-h-screen px-4 py-8 flex items-center justify-center">
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
+                <div class="bg-brand-900 text-white px-6 py-4 flex justify-between items-center">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-brand-200 font-bold">F-04 Form Pembayaran</span>
+                        <h3 class="font-bold text-base">Kirim Bukti Transfer</h3>
+                    </div>
+                    <button onclick="closeModalPembayaran()" class="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <form onsubmit="submitPembayaran(event)" class="p-6 space-y-4">
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">
+                        <div class="flex justify-between"><span class="text-slate-500">ID Pemesanan:</span> <strong id="payModalOrderId">-</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Rute:</span> <strong id="payModalRute">-</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Total Tagihan:</span> <strong class="text-brand-800 text-sm" id="payModalNominal">Rp 0</strong></div>
+                    </div>
+
+                    <div class="bg-blue-50 p-3 rounded-xl border border-blue-200 text-xs text-blue-900">
+                        <p class="font-bold mb-1"><i class="fa-solid fa-building-columns mr-1"></i> Rekening Tujuan Transfer:</p>
+                        <p>Bank Mandiri: <strong>137-00-9876543-2</strong> a.n. PT NusaTravel Indonesia</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Pembayaran <span class="text-red-500">*</span></label>
+                        <input type="date" id="payInputTanggal" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Unggah Bukti Transfer (JPG/PNG) <span class="text-red-500">*</span></label>
+                        <input type="file" id="payInputFile" accept="image/*" required onchange="previewBuktiTransfer(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                        <img id="payPreviewImg" class="hidden mt-3 w-full h-36 object-cover rounded-xl border border-slate-200" alt="Pratinjau Bukti Transfer">
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModalPembayaran()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Kembali</button>
+                        <button type="submit" class="px-5 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl">Kirim Bukti Pembayaran</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: F-05 FORM VERIFIKASI PEMBAYARAN (PEGAWAI - Sesuai Sketsa 3.4 B) -->
+    <!-- ===================================================================== -->
+    <div id="modalVerifikasi" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+        <div class="min-h-screen px-4 py-8 flex items-center justify-center">
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
+                <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">F-05 Sketsa Form 3.4 B</span>
+                        <h3 class="font-bold text-base">VERIFIKASI PEMBAYARAN</h3>
+                    </div>
+                    <button onclick="closeModalVerifikasi()" class="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <form onsubmit="submitVerifikasiPegawai(event)" class="p-6 space-y-4">
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
+                        <div class="flex justify-between"><span class="text-slate-500">ID Pembayaran:</span> <strong id="verifIdBayar">-</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">ID Pemesanan:</span> <strong id="verifIdPesan">-</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Nama Pelanggan:</span> <strong id="verifNamaPelanggan">-</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Nominal:</span> <strong class="text-brand-800" id="verifNominal">Rp 0</strong></div>
+                    </div>
+
+                    <div>
+                        <span class="block text-xs font-bold text-slate-700 mb-1">Pratinjau Bukti Transfer:</span>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center h-44">
+                            <img id="verifImgBukti" src="" alt="Bukti Transfer" class="max-h-full object-contain">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Keputusan Pegawai (Status) <span class="text-red-500">*</span></label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 cursor-pointer flex-1">
+                                <input type="radio" name="verifStatus" value="Terverifikasi" required checked> Terverifikasi
+                            </label>
+                            <label class="flex items-center gap-2 text-xs font-bold text-red-700 bg-red-50 px-3 py-2 rounded-xl border border-red-200 cursor-pointer flex-1">
+                                <input type="radio" name="verifStatus" value="Ditolak" required> Ditolak
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Pemeriksaan</label>
+                        <input type="text" id="verifCatatan" placeholder="Contoh: Dana masuk sesuai mutasi rekening" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModalVerifikasi()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">Kembali</button>
+                        <button type="submit" class="px-5 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl">Simpan Verifikasi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (Bab 4.7 Umpan Balik Sistem) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMsg" class="text-xs font-semibold">Notifikasi</span>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // LOGICAL DATABASE (7 TABEL RELASIONAL 3NF - BAB II DOKUMEN PERANCANGAN)
+        // =====================================================================
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        let DB = {
+            // 1. PELANGGAN (id_pelanggan [PK], nama, no_telepon, alamat)
+            PELANGGAN: [
+                { id_pelanggan: 'PLG-001', nama: 'Ahmad Fauzi', no_telepon: '081234567890', alamat: 'Jl. Kaliurang KM 5, Sleman, Yogyakarta' },
+                { id_pelanggan: 'PLG-002', nama: 'Siti Rahmawati', no_telepon: '085712349876', alamat: 'Jl. Pandanaran No. 45, Semarang' }
+            ],
+            // 2. ARMADA (id_armada [PK], nomor_polisi, jenis_kendaraan, kapasitas)
+            ARMADA: [
+                { id_armada: 'ARM-01', nomor_polisi: 'AB 7120 JN', jenis_kendaraan: 'Toyota HiAce Premio', kapasitas: 8 },
+                { id_armada: 'ARM-02', nomor_polisi: 'H 1450 RP', jenis_kendaraan: 'Toyota Innova Reborn', kapasitas: 6 },
+                { id_armada: 'ARM-03', nomor_polisi: 'B 7890 KLA', jenis_kendaraan: 'Toyota HiAce Commuter', kapasitas: 8 }
+            ],
+            // 3. RUTE_TARIF (id_tarif [PK], asal, tujuan, nominal_tarif)
+            RUTE_TARIF: [
+                { id_tarif: 'TRF-01', asal: 'Yogyakarta', tujuan: 'Semarang', nominal_tarif: 135000 },
+                { id_tarif: 'TRF-02', asal: 'Semarang', tujuan: 'Yogyakarta', nominal_tarif: 135000 },
+                { id_tarif: 'TRF-03', asal: 'Yogyakarta', tujuan: 'Solo', nominal_tarif: 85000 },
+                { id_tarif: 'TRF-04', asal: 'Solo', tujuan: 'Surabaya', nominal_tarif: 185000 },
+                { id_tarif: 'TRF-05', asal: 'Jakarta', tujuan: 'Bandung', nominal_tarif: 150000 }
+            ],
+            // 4. JADWAL (id_jadwal [PK], tanggal, waktu, id_armada [FK], id_tarif [FK], status_jadwal)
+            JADWAL: [
+                { id_jadwal: 'JDW-101', tanggal: todayStr, waktu: '08:00', id_armada: 'ARM-01', id_tarif: 'TRF-01', status_jadwal: 'Tersedia' },
+                { id_jadwal: 'JDW-102', tanggal: todayStr, waktu: '13:00', id_armada: 'ARM-02', id_tarif: 'TRF-01', status_jadwal: 'Tersedia' },
+                { id_jadwal: 'JDW-103', tanggal: todayStr, waktu: '09:30', id_armada: 'ARM-01', id_tarif: 'TRF-02', status_jadwal: 'Tersedia' },
+                { id_jadwal: 'JDW-104', tanggal: todayStr, waktu: '15:00', id_armada: 'ARM-03', id_tarif: 'TRF-04', status_jadwal: 'Tersedia' },
+                { id_jadwal: 'JDW-105', tanggal: todayStr, waktu: '10:00', id_armada: 'ARM-02', id_tarif: 'TRF-05', status_jadwal: 'Tersedia' }
+            ],
+            // 5. PEMESANAN (id_pemesanan [PK], id_pelanggan [FK], id_jadwal [FK], jumlah_penumpang, tanggal_pemesanan, status_pemesanan, kursi_dipesan[], daftar_penumpang[])
+            PEMESANAN: [
+                {
+                    id_pemesanan: 'PSN-202601',
+                    id_pelanggan: 'PLG-001',
+                    id_jadwal: 'JDW-101',
+                    jumlah_penumpang: 2,
+                    tanggal_pemesanan: todayStr,
+                    status_pemesanan: 'Selesai / Tiket Terbit',
+                    kursi_dipesan: ['2', '3'],
+                    daftar_penumpang: [
+                        { nama: 'Ahmad Fauzi', kursi: '2' },
+                        { nama: 'Rina Marlina', kursi: '3' }
+                    ]
+                },
+                {
+                    id_pemesanan: 'PSN-202602',
+                    id_pelanggan: 'PLG-002',
+                    id_jadwal: 'JDW-102',
+                    jumlah_penumpang: 1,
+                    tanggal_pemesanan: todayStr,
+                    status_pemesanan: 'Menunggu Verifikasi',
+                    kursi_dipesan: ['1'],
+                    daftar_penumpang: [
+                        { nama: 'Siti Rahmawati', kursi: '1' }
+                    ]
+                }
+            ],
+            // 6. PEMBAYARAN (id_pembayaran [PK], id_pemesanan [FK, UNIQUE], jumlah_pembayaran, tanggal_pembayaran, bukti_transfer, status_pembayaran, tanggal_konfirmasi, catatan)
+            PEMBAYARAN: [
+                {
+                    id_pembayaran: 'BYR-9001',
+                    id_pemesanan: 'PSN-202601',
+                    jumlah_pembayaran: 270000,
+                    tanggal_pembayaran: todayStr,
+                    bukti_transfer: 'https://placehold.co/400x260/e2e8f0/1e3a8a?text=Bukti+Transfer+Mandiri+Rp270.000',
+                    status_pembayaran: 'Terverifikasi',
+                    tanggal_konfirmasi: todayStr,
+                    catatan: 'Mutasi sesuai'
+                },
+                {
+                    id_pembayaran: 'BYR-9002',
+                    id_pemesanan: 'PSN-202602',
+                    jumlah_pembayaran: 135000,
+                    tanggal_pembayaran: todayStr,
+                    bukti_transfer: 'https://placehold.co/400x260/fef3c7/92400e?text=Struk+Transfer+Siti+Rp135.000',
+                    status_pembayaran: 'Menunggu',
+                    tanggal_konfirmasi: '-',
+                    catatan: ''
+                }
+            ],
+            // 7. TIKET (id_tiket [PK], id_pemesanan [FK], nama_penumpang, nomor_kursi, status_tiket)
+            TIKET: [
+                { id_tiket: 'TKT-7001', id_pemesanan: 'PSN-202601', nama_penumpang: 'Ahmad Fauzi', nomor_kursi: '2', status_tiket: 'Aktif' },
+                { id_tiket: 'TKT-7002', id_pemesanan: 'PSN-202601', nama_penumpang: 'Rina Marlina', nomor_kursi: '3', status_tiket: 'Aktif' }
+            ]
+        };
+
+        // State UI
+        let activeJadwalForBooking = null;
+        let selectedSeatsTemp = [];
+        let activeOrderIdForPay = null;
+        let uploadedProofBase64 = '';
+        let activeBayarIdForVerif = null;
+
+        // =====================================================================
+        // INISIALISASI & FUNGSI BANTU RELASIONAL
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('searchTanggal').value = todayStr;
+            document.getElementById('admJadwalTanggal').value = todayStr;
+            document.getElementById('payInputTanggal').value = todayStr;
+            document.getElementById('reportTanggalBuat').textContent = formatTanggalID(todayStr);
+
+            populateCityDropdowns();
+            refreshAllViews();
+        });
+
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').textContent = msg;
+
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-red-400';
+            } else if (type === 'warning') {
+                icon.className = 'fa-solid fa-clock text-amber-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            box.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => box.classList.add('translate-y-24', 'opacity-0'), 3500);
+        }
+
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+        }
+
+        function formatTanggalID(dateStr) {
+            if (!dateStr || dateStr === '-') return '-';
+            return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // Bab 2.9 Perhitungan Ketersediaan Kursi: Kapasitas armada - Total penumpang pemesanan aktif
+        function getOccupiedSeatsForJadwal(id_jadwal) {
+            const activeOrders = DB.PEMESANAN.filter(p => p.id_jadwal === id_jadwal && p.status_pemesanan !== 'Dibatalkan');
+            let seats = [];
+            activeOrders.forEach(o => {
+                seats = seats.concat(o.kursi_dipesan);
+            });
+            return seats;
+        }
+
+        function getJadwalJoined(id_jadwal) {
+            const j = DB.JADWAL.find(item => item.id_jadwal === id_jadwal);
+            if (!j) return null;
+            const armada = DB.ARMADA.find(a => a.id_armada === j.id_armada);
+            const rute = DB.RUTE_TARIF.find(r => r.id_tarif === j.id_tarif);
+            const occupied = getOccupiedSeatsForJadwal(j.id_jadwal);
+            const tersedia = armada.kapasitas - occupied.length;
+            return { ...j, armada, rute, occupied, tersedia };
+        }
+
+        function populateCityDropdowns() {
+            const asalSet = new Set(DB.RUTE_TARIF.map(r => r.asal));
+            const tujuanSet = new Set(DB.RUTE_TARIF.map(r => r.tujuan));
+
+            const sAsal = document.getElementById('searchAsal');
+            const sTujuan = document.getElementById('searchTujuan');
+
+            sAsal.innerHTML = '<option value="SEMUA">Semua Kota Asal</option>';
+            asalSet.forEach(k => sAsal.innerHTML += `<option value="${k}">${k}</option>`);
+
+            sTujuan.innerHTML = '<option value="SEMUA">Semua Kota Tujuan</option>';
+            tujuanSet.forEach(k => sTujuan.innerHTML += `<option value="${k}">${k}</option>`);
+        }
+
+        function refreshAllViews() {
+            renderJadwalCards();
+            renderPelangganRiwayat();
+            renderPelangganTiket();
+            renderPegawaiVerifikasi();
+            renderManifestPegawai();
+            renderAdminTables();
+            renderOwnerReport();
+            updateBadges();
+        }
+
+        function updateBadges() {
+            const pendingCount = DB.PEMESANAN.filter(p => p.status_pemesanan === 'Menunggu Pembayaran').length;
+            const bPay = document.getElementById('badgePendingPay');
+            if (pendingCount > 0) {
+                bPay.textContent = pendingCount;
+                bPay.classList.remove('hidden');
+            } else {
+                bPay.classList.add('hidden');
+            }
+
+            const bTkt = document.getElementById('badgeTiket');
+            if (DB.TIKET.length > 0) {
+                bTkt.textContent = DB.TIKET.length;
+                bTkt.classList.remove('hidden');
+            } else {
+                bTkt.classList.add('hidden');
+            }
+        }
+
+        // =====================================================================
+        // NAVIGASI PERAN STAKEHOLDER (PELANGGAN, PEGAWAI, ADMIN, PEMILIK)
+        // =====================================================================
+        function switchRole(role) {
+            document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white';
+            });
+            document.getElementById(`role-btn-${role}`).className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand-800 text-white shadow-sm';
+            refreshAllViews();
+        }
+
+        function setPelangganTab(tab) {
+            ['cari', 'riwayat', 'tiket'].forEach(t => {
+                document.getElementById(`pelanggan-tab-${t}`).classList.add('hidden');
+                document.getElementById(`ptab-${t}`).className = 'ptab-btn px-3 py-1.5 rounded-lg text-brand-100 hover:bg-white/10';
+            });
+            document.getElementById(`pelanggan-tab-${tab}`).classList.remove('hidden');
+            document.getElementById(`ptab-${tab}`).className = 'ptab-btn px-3 py-1.5 rounded-lg bg-white/15 font-bold text-white';
+        }
+
+        function setPegawaiTab(tab) {
+            ['verifikasi', 'manifest'].forEach(t => {
+                document.getElementById(`pegawai-tab-${t}`).classList.add('hidden');
+                document.getElementById(`pgtab-${t}`).className = 'pgtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+            });
+            document.getElementById(`pegawai-tab-${tab}`).classList.remove('hidden');
+            document.getElementById(`pgtab-${tab}`).className = 'pgtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-brand-800 text-white';
+        }
+
+        function setAdminTab(tab) {
+            ['jadwal', 'armada', 'rute', 'pelanggan'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.add('hidden');
+                document.getElementById(`adtab-${t}`).className = 'adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+            });
+            document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+            document.getElementById(`adtab-${tab}`).className = 'adtab-btn px-4 py-2 rounded-xl text-xs font-bold bg-brand-800 text-white';
+        }
+
+        // =====================================================================
+        // LOGIKA PELANGGAN: PENCARIAN JADWAL (F-02) & PEMESANAN (F-01, F-03)
+        // =====================================================================
+        function handleSearchJadwal(e) {
+            e.preventDefault();
+            const asal = document.getElementById('searchAsal').value;
+            const tujuan = document.getElementById('searchTujuan').value;
+            const tanggal = document.getElementById('searchTanggal').value;
+            const minPenumpang = parseInt(document.getElementById('searchPenumpang').value) || 1;
+
+            if (asal !== 'SEMUA' && tujuan !== 'SEMUA' && asal === tujuan) {
+                showToast('Kota asal dan kota tujuan tidak boleh sama!', 'error');
+                return;
+            }
+
+            renderJadwalCards({ asal, tujuan, tanggal, minPenumpang });
+        }
+
+        function resetFilterJadwal() {
+            document.getElementById('searchAsal').value = 'SEMUA';
+            document.getElementById('searchTujuan').value = 'SEMUA';
+            document.getElementById('searchTanggal').value = '';
+            document.getElementById('searchPenumpang').value = 1;
+            renderJadwalCards();
+        }
+
+        function renderJadwalCards(filter = null) {
+            const container = document.getElementById('jadwalCardsContainer');
+            container.innerHTML = '';
+
+            let list = DB.JADWAL.map(j => getJadwalJoined(j.id_jadwal)).filter(Boolean);
+
+            if (filter) {
+                if (filter.asal && filter.asal !== 'SEMUA') list = list.filter(item => item.rute.asal === filter.asal);
+                if (filter.tujuan && filter.tujuan !== 'SEMUA') list = list.filter(item => item.rute.tujuan === filter.tujuan);
+                if (filter.tanggal) list = list.filter(item => item.tanggal === filter.tanggal);
+                if (filter.minPenumpang) list = list.filter(item => item.tersedia >= filter.minPenumpang);
+                document.getElementById('searchResultSummary').textContent = `Ditemukan ${list.length} jadwal sesuai kriteria pencarian Anda`;
+            } else {
+                document.getElementById('searchResultSummary').textContent = `Menampilkan semua (${list.length}) jadwal keberangkatan`;
+            }
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">Tidak ada jadwal yang sesuai dengan pencarian atau kursi sudah penuh.</div>`;
+                return;
+            }
+
+            list.forEach(item => {
+                const isFull = item.tersedia <= 0;
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 hover:bg-white rounded-2xl p-5 border border-slate-200 hover:border-brand-400 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4';
+                card.innerHTML = `
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 bg-brand-100 text-brand-800 text-[11px] font-bold rounded">${item.id_jadwal}</span>
+                            <span class="text-xs font-semibold text-slate-600"><i class="fa-regular fa-calendar mr-1"></i>${formatTanggalID(item.tanggal)}</span>
+                            <span class="text-xs font-bold text-brand-700"><i class="fa-regular fa-clock mr-1"></i>${item.waktu} WIB</span>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900">${item.rute.asal} <i class="fa-solid fa-arrow-right text-xs text-brand-600 mx-1"></i> ${item.rute.tujuan}</h3>
+                        <p class="text-xs text-slate-500">
+                            <i class="fa-solid fa-van-shuttle mr-1 text-slate-400"></i> ${item.armada.jenis_kendaraan} (${item.armada.nomor_polisi}) • 
+                            Kapasitas: <strong>${item.armada.kapasitas}</strong> | Kursi Tersedia: <strong class="${isFull ? 'text-red-600' : 'text-emerald-600'}">${item.tersedia} kursi</strong>
+                        </p>
+                    </div>
+                    <div class="flex sm:flex-row md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 gap-2">
+                        <div class="md:text-right">
+                            <span class="text-[11px] text-slate-400 block">Tarif per penumpang</span>
+                            <span class="text-lg font-extrabold text-brand-800">${formatRupiah(item.rute.nominal_tarif)}</span>
+                        </div>
+                        <button ${isFull ? 'disabled' : ''} onclick="openModalPemesanan('${item.id_jadwal}')" class="px-5 py-2.5 ${isFull ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-700 hover:bg-brand-800'} text-white text-xs font-bold rounded-xl shadow-sm transition-all">
+                            ${isFull ? 'Kursi Penuh' : 'Pilih Jadwal'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Modal Pemesanan F-01 & F-03
+        function openModalPemesanan(id_jadwal) {
+            const joined = getJadwalJoined(id_jadwal);
+            if (!joined) return;
+
+            activeJadwalForBooking = joined;
+            selectedSeatsTemp = [];
+
+            document.getElementById('modalPesanRute').textContent = `${joined.rute.asal} → ${joined.rute.tujuan}`;
+            document.getElementById('modalPesanJadwalDetail').textContent = `${formatTanggalID(joined.tanggal)} • Pukul ${joined.waktu} WIB • ${joined.armada.jenis_kendaraan} (${joined.armada.nomor_polisi})`;
+            document.getElementById('modalPesanTarif').textContent = formatRupiah(joined.rute.nominal_tarif);
+            document.getElementById('infoKapasitasModal').textContent = `Kapasitas: ${joined.armada.kapasitas} | Kursi Tersedia: ${joined.tersedia}`;
+
+            renderSeatPickerModal();
+            updateDynamicPassengerInputs();
+            document.getElementById('modalPemesanan').classList.remove('hidden');
+        }
+
+        function closeModalPemesanan() {
+            document.getElementById('modalPemesanan').classList.add('hidden');
+        }
+
+        function renderSeatPickerModal() {
+            const cap = activeJadwalForBooking.armada.kapasitas;
+            const occupied = activeJadwalForBooking.occupied;
+
+            const makeBtn = (numStr) => {
+                const isOcc = occupied.includes(numStr);
+                const isSel = selectedSeatsTemp.includes(numStr);
+                let cls = 'w-10 h-10 rounded-lg text-xs font-bold border transition-all ';
+                if (isOcc) cls += 'bg-slate-300 text-slate-500 border-slate-300 cursor-not-allowed';
+                else if (isSel) cls += 'bg-brand-700 text-white border-brand-700 shadow-sm';
+                else cls += 'bg-white text-slate-700 border-slate-300 hover:border-brand-600';
+
+                return `<button type="button" ${isOcc ? 'disabled' : ''} onclick="toggleSeatChoice('${numStr}')" class="${cls}">${numStr}</button>`;
+            };
+
+            document.getElementById('seat1Slot').innerHTML = makeBtn('1');
+            const grid = document.getElementById('cabinSeatsGrid');
+            grid.innerHTML = '';
+            for (let i = 2; i <= cap; i++) {
+                grid.innerHTML += makeBtn(String(i));
+            }
+        }
+
+        function toggleSeatChoice(seatNum) {
+            if (selectedSeatsTemp.includes(seatNum)) {
+                selectedSeatsTemp = selectedSeatsTemp.filter(s => s !== seatNum);
+            } else {
+                selectedSeatsTemp.push(seatNum);
+                selectedSeatsTemp.sort((a, b) => Number(a) - Number(b));
+            }
+            renderSeatPickerModal();
+            updateDynamicPassengerInputs();
+        }
+
+        function updateDynamicPassengerInputs() {
+            const container = document.getElementById('dynamicPassengerNames');
+            const pemesanName = document.getElementById('inputNamaPelanggan').value;
+
+            if (selectedSeatsTemp.length === 0) {
+                container.innerHTML = `<p class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200"><i class="fa-solid fa-hand-pointer mr-1"></i> Silakan klik nomor kursi pada denah mobil di samping kiri.</p>`;
+            } else {
+                container.innerHTML = `<label class="block text-xs font-bold text-slate-700">Nama Penumpang per Kursi (Normalisasi 1NF) <span class="text-red-500">*</span></label>`;
+                selectedSeatsTemp.forEach((seat, idx) => {
+                    const defaultVal = idx === 0 ? pemesanName : '';
+                    container.innerHTML += `
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-2 bg-brand-100 text-brand-800 font-bold text-xs rounded-lg whitespace-nowrap">Kursi ${seat}</span>
+                            <input type="text" data-seat-name="${seat}" value="${defaultVal}" required placeholder="Nama lengkap penumpang kursi ${seat}" class="passenger-seat-input w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs">
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('summaryCountSeat').textContent = selectedSeatsTemp.length;
+            const total = selectedSeatsTemp.length * activeJadwalForBooking.rute.nominal_tarif;
+            document.getElementById('summaryTotalBiaya').textContent = formatRupiah(total);
+        }
+
+        function submitPemesanan(e) {
+            e.preventDefault();
+            if (selectedSeatsTemp.length === 0) {
+                showToast('Pilih minimal 1 nomor kursi terlebih dahulu!', 'error');
+                return;
+            }
+            if (selectedSeatsTemp.length > activeJadwalForBooking.tersedia) {
+                showToast('Jumlah penumpang melebihi kursi tersedia!', 'error');
+                return;
+            }
+
+            const nama = document.getElementById('inputNamaPelanggan').value.trim();
+            const telp = document.getElementById('inputTelpPelanggan').value.trim();
+            const alamat = document.getElementById('inputAlamatPelanggan').value.trim();
+
+            // Validasi format telepon sederhana (F-01)
+            if (!/^[0-9]{9,15}$/.test(telp)) {
+                showToast('Format nomor telepon harus berupa 9-15 digit angka!', 'error');
+                return;
+            }
+
+            // Kumpulkan nama penumpang per kursi (1NF)
+            const seatInputs = document.querySelectorAll('.passenger-seat-input');
+            const daftarPenumpang = [];
+            seatInputs.forEach(inp => {
+                daftarPenumpang.push({
+                    kursi: inp.dataset.seatName,
+                    nama: inp.value.trim()
+                });
+            });
+
+            // 1. Simpan ke Tabel PELANGGAN (F-01)
+            const newIdPelanggan = 'PLG-' + String(DB.PELANGGAN.length + 1).padStart(3, '0');
+            DB.PELANGGAN.push({
+                id_pelanggan: newIdPelanggan,
+                nama,
+                no_telepon: telp,
+                alamat
+            });
+
+            // 2. Simpan ke Tabel PEMESANAN (F-03)
+            const newIdPemesanan = 'PSN-' + Math.floor(202600 + Math.random() * 900);
+            DB.PEMESANAN.unshift({
+                id_pemesanan: newIdPemesanan,
+                id_pelanggan: newIdPelanggan,
+                id_jadwal: activeJadwalForBooking.id_jadwal,
+                jumlah_penumpang: selectedSeatsTemp.length,
+                tanggal_pemesanan: todayStr,
+                status_pemesanan: 'Menunggu Pembayaran',
+                kursi_dipesan: [...selectedSeatsTemp],
+                daftar_penumpang: daftarPenumpang
+            });
+
+            e.target.reset();
+            closeModalPemesanan();
+            refreshAllViews();
+            setPelangganTab('riwayat');
+            showToast('Pemesanan berhasil dibuat! Silakan unggah bukti pembayaran.', 'success');
+        }
+
+        // =====================================================================
+        // RIWAYAT PEMESANAN & FORM PEMBAYARAN F-04 (PELANGGAN)
+        // =====================================================================
+        function getStatusBadge(status) {
+            // Bab 4.7 Pedoman Visual: Hijau terverifikasi, Kuning menunggu, Merah ditolak
+            if (status === 'Terverifikasi' || status === 'Selesai / Tiket Terbit') {
+                return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${status}</span>`;
+            }
+            if (status === 'Ditolak' || status === 'Dibatalkan') {
+                return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-100 text-red-800">${status}</span>`;
+            }
+            return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${status}</span>`;
+        }
+
+        function renderPelangganRiwayat() {
+            const container = document.getElementById('riwayatPemesananList');
+            container.innerHTML = '';
+
+            if (DB.PEMESANAN.length === 0) {
+                container.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">Belum ada transaksi pemesanan.</p>`;
+                return;
+            }
+
+            DB.PEMESANAN.forEach(order => {
+                const plg = DB.PELANGGAN.find(p => p.id_pelanggan === order.id_pelanggan);
+                const jdw = getJadwalJoined(order.id_jadwal);
+                const byr = DB.PEMBAYARAN.find(b => b.id_pemesanan === order.id_pemesanan);
+                const totalTagihan = order.jumlah_penumpang * jdw.rute.nominal_tarif;
+
+                const canPay = !byr || byr.status_pembayaran === 'Ditolak';
+
+                const div = document.createElement('div');
+                div.className = 'p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col md:flex-row justify-between gap-4';
+                div.innerHTML = `
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-extrabold text-brand-900 text-sm">${order.id_pemesanan}</span>
+                            ${getStatusBadge(order.status_pemesanan)}
+                            <span class="text-xs text-slate-400">• Dipesan: ${formatTanggalID(order.tanggal_pemesanan)}</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900">${jdw.rute.asal} → ${jdw.rute.tujuan} <span class="text-xs font-normal text-slate-500">(${formatTanggalID(jdw.tanggal)}, ${jdw.waktu} WIB)</span></h4>
+                        <p class="text-xs text-slate-600">Pemesan: <strong>${plg.nama}</strong> (${plg.no_telepon}) • Kursi: <strong>${order.kursi_dipesan.join(', ')}</strong> (${order.jumlah_penumpang} Penumpang)</p>
+                        ${byr && byr.catatan ? `<p class="text-xs text-slate-500 italic">Catatan Pegawai: "${byr.catatan}"</p>` : ''}
+                    </div>
+                    <div class="flex sm:flex-row md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 gap-2">
+                        <div class="md:text-right">
+                            <span class="text-[11px] text-slate-400 block">Total Pembayaran</span>
+                            <span class="text-base font-extrabold text-slate-900">${formatRupiah(totalTagihan)}</span>
+                        </div>
+                        ${canPay ? `
+                            <button onclick="openModalPembayaran('${order.id_pemesanan}')" class="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl shadow-sm">
+                                <i class="fa-solid fa-upload mr-1"></i> ${byr && byr.status_pembayaran === 'Ditolak' ? 'Unggah Ulang Bukti' : 'Bayar & Unggah Bukti'}
+                            </button>
+                        ` : `
+                            <span class="text-xs font-semibold text-slate-500">ID Bayar: ${byr.id_pembayaran} (${byr.status_pembayaran})</span>
+                        `}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openModalPembayaran(id_pemesanan) {
+            const order = DB.PEMESANAN.find(o => o.id_pemesanan === id_pemesanan);
+            const jdw = getJadwalJoined(order.id_jadwal);
+            const total = order.jumlah_penumpang * jdw.rute.nominal_tarif;
+
+            activeOrderIdForPay = id_pemesanan;
+            uploadedProofBase64 = '';
+
+            document.getElementById('payModalOrderId').textContent = id_pemesanan;
+            document.getElementById('payModalRute').textContent = `${jdw.rute.asal} → ${jdw.rute.tujuan}`;
+            document.getElementById('payModalNominal').textContent = formatRupiah(total);
+            document.getElementById('payInputFile').value = '';
+            document.getElementById('payPreviewImg').classList.add('hidden');
+
+            document.getElementById('modalPembayaran').classList.remove('hidden');
+        }
+
+        function closeModalPembayaran() {
+            document.getElementById('modalPembayaran').classList.add('hidden');
+        }
+
+        function previewBuktiTransfer(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                uploadedProofBase64 = evt.target.result;
+                const img = document.getElementById('payPreviewImg');
+                img.src = uploadedProofBase64;
+                img.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function submitPembayaran(e) {
+            e.preventDefault();
+            if (!uploadedProofBase64) {
+                showToast('Bukti transfer wajib diunggah!', 'error');
+                return;
+            }
+
+            const order = DB.PEMESANAN.find(o => o.id_pemesanan === activeOrderIdForPay);
+            const jdw = getJadwalJoined(order.id_jadwal);
+            const total = order.jumlah_penumpang * jdw.rute.nominal_tarif;
+            const tglBayar = document.getElementById('payInputTanggal').value;
+
+            // Cek apakah sudah ada record pembayaran sebelumnya (misal ditolak)
+            const existingIdx = DB.PEMBAYARAN.findIndex(b => b.id_pemesanan === activeOrderIdForPay);
+            if (existingIdx !== -1) {
+                DB.PEMBAYARAN[existingIdx].tanggal_pembayaran = tglBayar;
+                DB.PEMBAYARAN[existingIdx].bukti_transfer = uploadedProofBase64;
+                DB.PEMBAYARAN[existingIdx].status_pembayaran = 'Menunggu';
+                DB.PEMBAYARAN[existingIdx].catatan = '';
+            } else {
+                const newIdBayar = 'BYR-' + Math.floor(9000 + Math.random() * 999);
+                DB.PEMBAYARAN.unshift({
+                    id_pembayaran: newIdBayar,
+                    id_pemesanan: activeOrderIdForPay,
+                    jumlah_pembayaran: total,
+                    tanggal_pembayaran: tglBayar,
+                    bukti_transfer: uploadedProofBase64,
+                    status_pembayaran: 'Menunggu',
+                    tanggal_konfirmasi: '-',
+                    catatan: ''
+                });
+            }
+
+            order.status_pemesanan = 'Menunggu Verifikasi';
+            closeModalPembayaran();
+            refreshAllViews();
+            showToast('Bukti pembayaran terkirim! Status: Menunggu Verifikasi Pegawai.', 'warning');
+        }
+
+        // =====================================================================
+        // TIKET SAYA (Hanya Tiket yang Sudah Terverifikasi - Tabel TIKET)
+        // =====================================================================
+        function renderPelangganTiket() {
+            const container = document.getElementById('tiketSayaList');
+            container.innerHTML = '';
+
+            if (DB.TIKET.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-500">Belum ada tiket yang diterbitkan.</div>`;
+                return;
+            }
+
+            DB.TIKET.forEach(tkt => {
+                const order = DB.PEMESANAN.find(o => o.id_pemesanan === tkt.id_pemesanan);
+                const jdw = getJadwalJoined(order.id_jadwal);
+
+                const card = document.createElement('div');
+                card.className = 'border-2 border-dashed border-brand-300 bg-brand-50/40 rounded-2xl p-5 space-y-3';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start border-b border-brand-200 pb-2.5">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-brand-700 bg-brand-100 px-2 py-0.5 rounded">E-Tiket Resmi</span>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-1">${tkt.id_tiket}</h4>
+                        </div>
+                        <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-lg">${tkt.status_tiket}</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">
+                        <div>
+                            <span class="text-[11px] text-slate-400 block">Asal</span>
+                            <strong class="text-sm text-slate-900">${jdw.rute.asal}</strong>
+                        </div>
+                        <i class="fa-solid fa-van-shuttle text-brand-700"></i>
+                        <div class="text-right">
+                            <span class="text-[11px] text-slate-400 block">Tujuan</span>
+                            <strong class="text-sm text-slate-900">${jdw.rute.tujuan}</strong>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div><span class="text-slate-400 block">Nama Penumpang</span><strong class="text-slate-800">${tkt.nama_penumpang}</strong></div>
+                        <div><span class="text-slate-400 block">Nomor Kursi</span><strong class="text-brand-800 text-sm">Kursi ${tkt.nomor_kursi}</strong></div>
+                        <div><span class="text-slate-400 block">Jadwal Berangkat</span><strong class="text-slate-800">${formatTanggalID(jdw.tanggal)} • ${jdw.waktu}</strong></div>
+                        <div><span class="text-slate-400 block">Armada</span><strong class="text-slate-800">${jdw.armada.jenis_kendaraan} (${jdw.armada.nomor_polisi})</strong></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // =====================================================================
+        // LOGIKA PEGAWAI: VERIFIKASI PEMBAYARAN (F-05) & MANIFEST (R-04)
+        // =====================================================================
+        function renderPegawaiVerifikasi() {
+            const tbody = document.getElementById('tableVerifikasiBody');
+            tbody.innerHTML = '';
+
+            DB.PEMBAYARAN.forEach(byr => {
+                const order = DB.PEMESANAN.find(o => o.id_pemesanan === byr.id_pemesanan);
+                const plg = DB.PELANGGAN.find(p => p.id_pelanggan === order.id_pelanggan);
+                const jdw = getJadwalJoined(order.id_jadwal);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <strong class="text-brand-900 block">${byr.id_pembayaran}</strong>
+                        <span class="text-xs text-slate-500">${byr.id_pemesanan}</span>
+                    </td>
+                    <td class="p-4">
+                        <strong class="text-slate-800 block">${plg.nama}</strong>
+                        <span class="text-xs text-slate-500">${plg.no_telepon}</span>
+                    </td>
+                    <td class="p-4">
+                        <span class="font-semibold text-slate-800 block">${jdw.rute.asal} → ${jdw.rute.tujuan}</span>
+                        <span class="text-xs text-slate-500">${formatTanggalID(jdw.tanggal)} (${jdw.waktu}) • ${order.jumlah_penumpang} Kursi</span>
+                    </td>
+                    <td class="p-4 font-bold text-slate-900">${formatRupiah(byr.jumlah_pembayaran)}</td>
+                    <td class="p-4">
+                        <button onclick="openModalVerifikasi('${byr.id_pembayaran}')" class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1">
+                            <i class="fa-regular fa-image"></i> Lihat Bukti
+                        </button>
+                    </td>
+                    <td class="p-4">${getStatusBadge(byr.status_pembayaran)}</td>
+                    <td class="p-4 text-right">
+                        <button onclick="openModalVerifikasi('${byr.id_pembayaran}')" class="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-lg">
+                            Periksa / Verifikasi
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openModalVerifikasi(id_pembayaran) {
+            const byr = DB.PEMBAYARAN.find(b => b.id_pembayaran === id_pembayaran);
+            const order = DB.PEMESANAN.find(o => o.id_pemesanan === byr.id_pemesanan);
+            const plg = DB.PELANGGAN.find(p => p.id_pelanggan === order.id_pelanggan);
+
+            activeBayarIdForVerif = id_pembayaran;
+            document.getElementById('verifIdBayar').textContent = byr.id_pembayaran;
+            document.getElementById('verifIdPesan').textContent = byr.id_pemesanan;
+            document.getElementById('verifNamaPelanggan').textContent = plg.nama;
+            document.getElementById('verifNominal').textContent = formatRupiah(byr.jumlah_pembayaran);
+            document.getElementById('verifImgBukti').src = byr.bukti_transfer;
+            document.getElementById('verifCatatan').value = byr.catatan || '';
+
+            document.getElementById('modalVerifikasi').classList.remove('hidden');
+        }
+
+        function closeModalVerifikasi() {
+            document.getElementById('modalVerifikasi').classList.add('hidden');
+        }
+
+        function submitVerifikasiPegawai(e) {
+            e.preventDefault();
+            const status = document.querySelector('input[name="verifStatus"]:checked').value;
+            const catatan = document.getElementById('verifCatatan').value.trim();
+
+            const byr = DB.PEMBAYARAN.find(b => b.id_pembayaran === activeBayarIdForVerif);
+            const order = DB.PEMESANAN.find(o => o.id_pemesanan === byr.id_pemesanan);
+
+            byr.status_pembayaran = status;
+            byr.tanggal_konfirmasi = todayStr;
+            byr.catatan = catatan;
+
+            if (status === 'Terverifikasi') {
+                order.status_pemesanan = 'Selesai / Tiket Terbit';
+                // Terbitkan tiket ke tabel TIKET jika belum terbit (Batasan Integritas 2.7)
+                const alreadyIssued = DB.TIKET.some(t => t.id_pemesanan === order.id_pemesanan);
+                if (!alreadyIssued) {
+                    order.daftar_penumpang.forEach((p, idx) => {
+                        const newTicketId = 'TKT-' + Math.floor(7000 + Math.random() * 2999 + idx);
+                        DB.TIKET.unshift({
+                            id_tiket: newTicketId,
+                            id_pemesanan: order.id_pemesanan,
+                            nama_penumpang: p.nama,
+                            nomor_kursi: p.kursi,
+                            status_tiket: 'Aktif'
+                        });
+                    });
+                }
+                showToast('Pembayaran Terverifikasi! E-Tiket telah otomatis diterbitkan.', 'success');
+            } else {
+                order.status_pemesanan = 'Pembayaran Ditolak';
+                showToast('Status pembayaran diperbarui menjadi Ditolak.', 'error');
+            }
+
+            closeModalVerifikasi();
+            refreshAllViews();
+        }
+
+        function renderManifestPegawai() {
+            const select = document.getElementById('filterManifestJadwal');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="SEMUA">Semua Jadwal</option>';
+            DB.JADWAL.forEach(j => {
+                const joined = getJadwalJoined(j.id_jadwal);
+                select.innerHTML += `<option value="${j.id_jadwal}">${j.id_jadwal} - ${joined.rute.asal} → ${joined.rute.tujuan} (${j.waktu})</option>`;
+            });
+            select.value = currentVal || 'SEMUA';
+
+            const tbody = document.getElementById('tableManifestBody');
+            tbody.innerHTML = '';
+
+            DB.TIKET.forEach(tkt => {
+                const order = DB.PEMESANAN.find(o => o.id_pemesanan === tkt.id_pemesanan);
+                if (select.value !== 'SEMUA' && order.id_jadwal !== select.value) return;
+                const jdw = getJadwalJoined(order.id_jadwal);
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-brand-800">${tkt.id_tiket}</td>
+                        <td class="p-3">${formatTanggalID(jdw.tanggal)} (${jdw.waktu}) • <strong>${jdw.rute.asal} → ${jdw.rute.tujuan}</strong></td>
+                        <td class="p-3">${jdw.armada.jenis_kendaraan} (${jdw.armada.nomor_polisi})</td>
+                        <td class="p-3 font-extrabold text-slate-900">Kursi ${tkt.nomor_kursi}</td>
+                        <td class="p-3 font-semibold">${tkt.nama_penumpang}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-bold rounded">${tkt.status_tiket}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // =====================================================================
+        // LOGIKA ADMIN: KELOLA JADWAL (F-07), ARMADA (F-06), RUTE, PELANGGAN (F-01)
+        // =====================================================================
+        function renderAdminTables() {
+            // Dropdown FK di form jadwal
+            const selArmada = document.getElementById('admJadwalArmada');
+            selArmada.innerHTML = DB.ARMADA.map(a => `<option value="${a.id_armada}">${a.id_armada} - ${a.jenis_kendaraan} (${a.nomor_polisi} | Kap: ${a.kapasitas})</option>`).join('');
+
+            const selRute = document.getElementById('admJadwalRute');
+            selRute.innerHTML = DB.RUTE_TARIF.map(r => `<option value="${r.id_tarif}">${r.id_tarif} - ${r.asal} → ${r.tujuan} (${formatRupiah(r.nominal_tarif)})</option>`).join('');
+
+            // Tabel Jadwal
+            document.getElementById('adminTableJadwal').innerHTML = DB.JADWAL.map(j => {
+                const joined = getJadwalJoined(j.id_jadwal);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-brand-800">${j.id_jadwal}</td>
+                        <td class="p-3">${formatTanggalID(j.tanggal)} • <strong>${j.waktu}</strong></td>
+                        <td class="p-3">${joined.rute.asal} → ${joined.rute.tujuan} (${formatRupiah(joined.rute.nominal_tarif)})</td>
+                        <td class="p-3">${joined.armada.jenis_kendaraan} (${joined.armada.nomor_polisi})</td>
+                        <td class="p-3 font-bold">${joined.tersedia} / ${joined.armada.kapasitas}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">${j.status_jadwal}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Tabel Armada
+            document.getElementById('adminTableArmada').innerHTML = DB.ARMADA.map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-brand-800">${a.id_armada}</td>
+                    <td class="p-3 font-bold">${a.nomor_polisi}</td>
+                    <td class="p-3">${a.jenis_kendaraan}</td>
+                    <td class="p-3">${a.kapasitas} Penumpang</td>
+                </tr>
+            `).join('');
+
+            // Tabel Rute
+            document.getElementById('adminTableRute').innerHTML = DB.RUTE_TARIF.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-brand-800">${r.id_tarif}</td>
+                    <td class="p-3 font-semibold">${r.asal}</td>
+                    <td class="p-3 font-semibold">${r.tujuan}</td>
+                    <td class="p-3 font-bold text-emerald-700">${formatRupiah(r.nominal_tarif)}</td>
+                </tr>
+            `).join('');
+
+            // Tabel Pelanggan
+            document.getElementById('adminTablePelanggan').innerHTML = DB.PELANGGAN.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-bold text-brand-800">${p.id_pelanggan}</td>
+                    <td class="p-3 font-semibold">${p.nama}</td>
+                    <td class="p-3">${p.no_telepon}</td>
+                    <td class="p-3">${p.alamat}</td>
+                </tr>
+            `).join('');
+        }
+
+        function adminAddJadwal(e) {
+            e.preventDefault();
+            const tanggal = document.getElementById('admJadwalTanggal').value;
+            const waktu = document.getElementById('admJadwalWaktu').value;
+            const id_armada = document.getElementById('admJadwalArmada').value;
+            const id_tarif = document.getElementById('admJadwalRute').value;
+
+            const newId = 'JDW-' + (101 + DB.JADWAL.length);
+            DB.JADWAL.push({ id_jadwal: newId, tanggal, waktu, id_armada, id_tarif, status_jadwal: 'Tersedia' });
+            refreshAllViews();
+            showToast('Jadwal baru berhasil ditambahkan ke tabel JADWAL!', 'success');
+        }
+
+        function adminAddArmada(e) {
+            e.preventDefault();
+            const nopol = document.getElementById('admArmadaNopol').value.trim().toUpperCase();
+            const jenis = document.getElementById('admArmadaJenis').value.trim();
+            const kapasitas = parseInt(document.getElementById('admArmadaKapasitas').value);
+
+            // Batasan Integritas 2.7: Nomor polisi armada harus unik
+            if (DB.ARMADA.some(a => a.nomor_polisi === nopol)) {
+                showToast('Nomor polisi sudah terdaftar pada tabel ARMADA!', 'error');
+                return;
+            }
+
+            const newId = 'ARM-' + String(DB.ARMADA.length + 1).padStart(2, '0');
+            DB.ARMADA.push({ id_armada: newId, nomor_polisi: nopol, jenis_kendaraan: jenis, kapasitas });
+            e.target.reset();
+            refreshAllViews();
+            showToast('Armada baru berhasil disimpan!', 'success');
+        }
+
+        function adminAddRute(e) {
+            e.preventDefault();
+            const asal = document.getElementById('admRuteAsal').value.trim();
+            const tujuan = document.getElementById('admRuteTujuan').value.trim();
+            const tarif = parseInt(document.getElementById('admRuteTarif').value);
+
+            const newId = 'TRF-' + String(DB.RUTE_TARIF.length + 1).padStart(2, '0');
+            DB.RUTE_TARIF.push({ id_tarif: newId, asal, tujuan, nominal_tarif: tarif });
+            e.target.reset();
+            populateCityDropdowns();
+            refreshAllViews();
+            showToast('Rute & tarif baru berhasil disimpan!', 'success');
+        }
+
+        // =====================================================================
+        // LOGIKA PEMILIK: DASHBOARD & REPORT R-03 PENJUALAN DAN PENDAPATAN
+        // =====================================================================
+        function resetReportFilter() {
+            document.getElementById('repStartDate').value = '';
+            document.getElementById('repEndDate').value = '';
+            renderOwnerReport();
+        }
+
+        function renderOwnerReport() {
+            const start = document.getElementById('repStartDate').value;
+            const end = document.getElementById('repEndDate').value;
+
+            document.getElementById('reportPeriodeText').textContent = (start || end)
+                ? `${start || 'Awal'} s/d ${end || 'Sekarang'}`
+                : 'Semua Periode Aktif';
+
+            // Filter transaksi pembayaran yang Terverifikasi
+            let verifiedPayments = DB.PEMBAYARAN.filter(b => b.status_pembayaran === 'Terverifikasi');
+            if (start) verifiedPayments = verifiedPayments.filter(b => b.tanggal_pembayaran >= start);
+            if (end) verifiedPayments = verifiedPayments.filter(b => b.tanggal_pembayaran <= end);
+
+            // Update Kartu Ringkasan Dashboard Pemilik
+            document.getElementById('statTotalPemesanan').textContent = DB.PEMESANAN.length;
+            document.getElementById('statTiketTerbit').textContent = DB.TIKET.length;
+            document.getElementById('statBayarMenunggu').textContent = DB.PEMBAYARAN.filter(b => b.status_pembayaran === 'Menunggu').length;
+
+            let totalPendapatan = 0;
+            let totalTiketCount = 0;
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            verifiedPayments.forEach((byr, idx) => {
+                const order = DB.PEMESANAN.find(o => o.id_pemesanan === byr.id_pemesanan);
+                const plg = DB.PELANGGAN.find(p => p.id_pelanggan === order.id_pelanggan);
+                const jdw = getJadwalJoined(order.id_jadwal);
+
+                totalPendapatan += byr.jumlah_pembayaran;
+                totalTiketCount += order.jumlah_penumpang;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="border border-slate-300 p-2.5 text-center">${idx + 1}</td>
+                        <td class="border border-slate-300 p-2.5">${formatTanggalID(byr.tanggal_pembayaran)}</td>
+                        <td class="border border-slate-300 p-2.5 font-bold">${order.id_pemesanan}</td>
+                        <td class="border border-slate-300 p-2.5">${plg.nama}</td>
+                        <td class="border border-slate-300 p-2.5">${jdw.rute.asal} → ${jdw.rute.tujuan}</td>
+                        <td class="border border-slate-300 p-2.5 text-center">${order.jumlah_penumpang}</td>
+                        <td class="border border-slate-300 p-2.5 text-right font-semibold">${formatRupiah(byr.jumlah_pembayaran)}</td>
+                    </tr>
+                `;
+            });
+
+            if (verifiedPayments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="border border-slate-300 p-4 text-center text-slate-500">Tidak ada data penjualan terverifikasi pada periode ini.</td></tr>`;
+            }
+
+            document.getElementById('statPendapatan').textContent = formatRupiah(totalPendapatan);
+            document.getElementById('repJumlahTransaksi').textContent = `${verifiedPayments.length} transaksi`;
+            document.getElementById('repJumlahTiket').textContent = `${totalTiketCount} tiket`;
+            document.getElementById('repTotalPendapatan').textContent = formatRupiah(totalPendapatan);
+            document.getElementById('repFootTiket').textContent = totalTiketCount;
+            document.getElementById('repFootPendapatan').textContent = formatRupiah(totalPendapatan);
+        }
+    </script>
+</body>
+</html>
